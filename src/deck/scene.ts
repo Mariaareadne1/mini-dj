@@ -37,20 +37,8 @@ type Packed = {
   shapes: { position: [number, number]; normal: [number, number]; roles: Record<string, [number, number]> }[];
   parts: { name: string; shape: number; at: [number, number, number]; turn: number }[];
 };
-const ROLES = ['body', 'platter', 'key', 'key2', 'knob', 'ink', 'inkPart', 'a', 'b'] as const;
+const ROLES = ['metal', 'ink', 'a', 'b'] as const;
 type Role = (typeof ROLES)[number];
-
-/** Which color a part takes. The keys alternate outwards from play. */
-function metalRole(name: string): Role {
-  if (name === 'body') return 'body';
-  if (name.startsWith('platter')) return 'platter';
-  if (name.startsWith('play')) return 'key';
-  if (name.startsWith('pad')) {
-    const n = Number(name.at(-1));
-    return (name[4] === 'a' ? n % 2 === 0 : n % 2 === 1) ? 'key' : 'key2';
-  }
-  return 'knob';
-}
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -199,11 +187,11 @@ export class DeckScene {
           ? satin(new MeshPhysicalMaterial({ metalness: 1, roughness: 0.34, anisotropy: 0.5 }), undefined, true)
           : satin(new MeshStandardMaterial({ metalness: 1, roughness: 0.38 }), name === 'body' ? top : undefined);
         if (name.startsWith('cue')) this.cueMaterials.push(m);
-        else this.painted.push({ material: m, role: metalRole(name) });
+        else this.painted.push({ material: m, role: 'metal' });
         return m;
       }
       const m = new MeshStandardMaterial({ metalness: role === 'cap' ? 0.35 : 0, roughness: role === 'cap' ? 0.38 : 0.7 });
-      this.painted.push({ material: m, role: role === 'ink' ? (name === 'body' ? 'ink' : 'inkPart') : side });
+      this.painted.push({ material: m, role: role === 'ink' ? 'ink' : side });
       return m;
     };
     const shared = new Map<string, ReturnType<typeof make>>();
@@ -229,7 +217,7 @@ export class DeckScene {
           g.setAttribute('uv', new BufferAttribute(uv, 2));
         }
         const own = part.name === 'body' || part.name.startsWith('platter') || part.name.startsWith('cue');
-        const key = own ? `${role}-${part.name}` : `${role}-${role === 'metal' ? metalRole(part.name) : /_b/.test(part.name) ? 'b' : 'a'}`;
+        const key = own ? `${role}-${part.name}` : `${role}-${/_b/.test(part.name) ? 'b' : 'a'}`;
         if (!shared.has(key)) shared.set(key, make(role, part.name));
         const mesh = new Mesh(g, shared.get(key));
         mesh.castShadow = role !== 'ink' && role !== 'glass';
@@ -286,7 +274,7 @@ void main() {
     this.shine += (this.goal.shine - this.shine) * k;
     for (const p of this.painted) {
       p.material.color.copy(this.colors[p.role]);
-      if (!['ink', 'inkPart', 'a', 'b'].includes(p.role)) p.material.metalness = this.shine;
+      if (p.role === 'metal') p.material.metalness = this.shine;
     }
     for (const m of this.cueMaterials) m.metalness = this.shine;
   }
@@ -385,7 +373,7 @@ void main() {
       this.parts.get(`knob_${n}`)!.rotation.z = -d.tone * KNOB.turn;
       this.parts.get(`pitch_${n}`)!.position.y = PITCH.y + d.pitch * PITCH.travel;
       this.pressed.set(`cue_${n}`, d.cue ? 0.7 : 0);
-      this.cueMaterials[i]?.color.lerp(d.cue ? this.colors.a : this.colors.knob, ease);
+      this.cueMaterials[i]?.color.lerp(d.cue ? this.colors.a : this.colors.metal, ease);
     });
     this.parts.get('blend')!.position.x = this.deck.fade * BLEND.travel;
     for (const [name, amount] of this.pressed) {
