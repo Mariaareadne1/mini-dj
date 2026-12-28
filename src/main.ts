@@ -104,7 +104,8 @@ async function begin() {
   for (const m of METALS) {
     const label = document.createElement('label');
     label.title = m.name;
-    label.style.setProperty('--metal', m.metal);
+    label.style.setProperty('--body', m.body);
+    label.style.setProperty('--part', m.platter);
     const input = document.createElement('input');
     input.type = 'radio';
     input.name = 'metal';
