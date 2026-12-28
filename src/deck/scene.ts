@@ -373,7 +373,7 @@ void main() {
       const part = this.parts.get(name);
       if (part) part.position.z += (this.rest.get(name)! - amount * 0.85 - part.position.z) * ease;
     }
-    this.screen.draw(this.goal);
+    this.screen.draw();
     this.renderer.render(this.scene, this.camera);
   }
 }

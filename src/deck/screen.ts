@@ -1,7 +1,6 @@
 import { CanvasTexture, SRGBColorSpace } from 'three';
 import type { Engine } from '../audio/engine.ts';
 import { PEAKS_PER_SECOND } from '../audio/peaks.ts';
-import type { Metal } from './metals.ts';
 import type { DeckState } from './state.ts';
 
 const W = 918;
@@ -28,15 +27,15 @@ export class Screen {
     this.texture.anisotropy = 8;
   }
 
-  draw(metal: Metal) {
+  draw() {
     const g = this.g;
-    const orange = metal.id === 'moss' ? '#ffb52e' : '#ff6a1f';
+    const blue = '#84ccff';
     g.fillStyle = '#08090a';
     g.fillRect(0, 0, W, H);
     const middle = TEXT + (W - TEXT) / 2;
     ([0, 1] as const).forEach((s) => {
       const d = this.deck.sides[s];
-      const color = s === 0 ? orange : '#eef1f3';
+      const color = s === 0 ? blue : '#eef1f3';
       const y = s === 0 ? 104 : H - 104;
       const now = this.engine.time(s);
       g.fillStyle = color;
