@@ -79,7 +79,9 @@ async function begin() {
   const screen = new Screen(deck, engine);
   const scene = new DeckScene(canvas, deck, engine, screen);
   const sync = addControls($('#controls'), deck, scene);
-  await Promise.all([scene.load(import.meta.env.BASE_URL), document.fonts.load('600 62px "Inter Tight Variable"')]);
+  // The screen can draw in any font, so a missing one shouldn't stop the deck.
+  const font = document.fonts.load('600 62px "Inter Tight Variable"', '0').catch(() => {});
+  await Promise.all([scene.load(import.meta.env.BASE_URL), font]);
   const saved = (side: Side, i: number) => say(`Point ${i + 1} on ${'AB'[side]} saved here`, 2000);
   new Hands(canvas, deck, scene, saved);
   listenToKeys(deck, scene, saved);
@@ -171,7 +173,8 @@ help.addEventListener('click', (e) => {
   if (e.target === help) help.close();
 });
 
-begin().catch(() => {
+begin().catch((error) => {
+  console.error(error);
   line.textContent = 'This browser can’t show the deck. Try a recent Chrome, Safari or Firefox.';
   document.body.classList.add('ready');
 });
