@@ -13,7 +13,7 @@ export function guide(deck: DeckState, touch: boolean, tall: boolean): string {
   if (state === 'no beat') return '';
   if (state === 'tempo') {
     const slow = deck.bpm(0)! < deck.bpm(1)! ? 'A' : 'B';
-    return `${slow} is slower. Slide its speed fader until the numbers match`;
+    return `${slow} is slower. Press sync, or slide its speed fader until the numbers match`;
   }
   if (state === 'gap') return `${gap > 0 ? 'A' : 'B'} is behind. Push the edge of its platter to catch it up`;
   return Math.abs(deck.fade) < 0.9 ? 'In time. Blend from one side to the other' : 'In time';

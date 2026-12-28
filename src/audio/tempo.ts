@@ -104,3 +104,9 @@ export function findBeat(left: Float32Array, rate: number): Beat | null {
   const start = from / rate + fit.at / fps;
   return { bpm, offset: ((start % beat) + beat) % beat };
 }
+
+/** How far deck B is from deck A, in beats from -0.5 to 0.5. Positive means B is ahead. */
+export function beatGap(timeA: number, a: Beat, timeB: number, b: Beat) {
+  const phase = (t: number, k: Beat) => ((t - k.offset) * k.bpm) / 60;
+  return (((phase(timeB, b) - phase(timeA, a) + 0.5) % 1) + 1) % 1 - 0.5;
+}
