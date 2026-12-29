@@ -4,7 +4,9 @@ const FORM = import.meta.env.VITE_WAITLIST_FORM ?? '';
 /** The form comes from another site, so nothing is asked of it until someone opens the waitlist. */
 export function addWaitlist(opener: HTMLButtonElement, dialog: HTMLDialogElement, place: HTMLElement) {
   opener.hidden = !FORM;
-  opener.addEventListener('click', () => {
+  if (!FORM) return;
+  const open = () => {
+    if (dialog.open) return;
     if (!place.firstChild) {
       const frame = document.createElement('iframe');
       frame.src = `https://tally.so/embed/${FORM}?alignLeft=1&hideTitle=1&transparentBackground=1`;
@@ -18,7 +20,17 @@ export function addWaitlist(opener: HTMLButtonElement, dialog: HTMLDialogElement
       place.append(link);
     }
     dialog.showModal();
+  };
+  opener.addEventListener('click', open);
+  // A link ending in #waitlist opens it straight away. Closing clears that, so the link works again.
+  const linked = () => {
+    if (location.hash === '#waitlist') open();
+  };
+  addEventListener('hashchange', linked);
+  dialog.addEventListener('close', () => {
+    if (location.hash === '#waitlist') history.replaceState(null, '', location.pathname + location.search);
   });
+  linked();
   dialog.addEventListener('click', (e) => {
     if (e.target === dialog) dialog.close();
   });
