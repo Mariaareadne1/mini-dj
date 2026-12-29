@@ -13,6 +13,7 @@ import { DeckState } from './deck/state.ts';
 import { addControls } from './ui/controls.ts';
 import { guide } from './ui/guide.ts';
 import { listenToKeys } from './ui/keys.ts';
+import { addWaitlist } from './ui/waitlist.ts';
 
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
 const touch = matchMedia('(pointer: coarse)').matches;
@@ -88,7 +89,9 @@ async function begin() {
 
   const fit = () => {
     const bottom = innerHeight - $('footer').getBoundingClientRect().top;
-    scene.resize(innerWidth, innerHeight, 24, bottom);
+    // Only a narrow screen has the waitlist button above the deck. Elsewhere it sits in the corner.
+    const top = innerWidth <= 620 ? $('#wait-open').getBoundingClientRect().bottom : 0;
+    scene.resize(innerWidth, innerHeight, top + (top ? 12 : 24), bottom);
   };
   new ResizeObserver(fit).observe(document.body);
   addEventListener('resize', fit);
@@ -166,6 +169,8 @@ async function begin() {
     setTimeout(() => loadLoop(1), 20);
   }, 60);
 }
+
+addWaitlist($('#wait-open'), $('#wait'), $('#wait-form'));
 
 const help = $<HTMLDialogElement>('#help');
 $('#help-open').addEventListener('click', () => help.showModal());
