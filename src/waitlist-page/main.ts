@@ -4,7 +4,7 @@ import { FORM } from '../ui/waitlist.ts';
 import { METALS } from '../deck/metals.ts';
 
 /** The flat color behind each deck in its picture, so the page can carry on from it. */
-const GROUND: Record<string, string> = { silver: '#cfd0d1', black: '#bbbcbe', magenta: '#e3c4cc', pink: '#d6c8c5', turquoise: '#b5ccc9' };
+const GROUND: Record<string, string> = { silver: '#ccc8c5', black: '#c5c1bd', magenta: '#d4c4c3', pink: '#d6c9c6', turquoise: '#c3c9c4' };
 
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
 const decks = $('#decks');

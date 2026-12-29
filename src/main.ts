@@ -13,7 +13,7 @@ import { DeckState } from './deck/state.ts';
 import { addControls } from './ui/controls.ts';
 import { guide } from './ui/guide.ts';
 import { listenToKeys } from './ui/keys.ts';
-import { addWaitlist } from './ui/waitlist.ts';
+import { followOldLink } from './ui/waitlist.ts';
 
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
 const touch = matchMedia('(pointer: coarse)').matches;
@@ -176,7 +176,8 @@ async function begin() {
   }, 60);
 }
 
-addWaitlist($('#wait-open'), $('#wait'), $('#wait-form'));
+followOldLink();
+addEventListener('hashchange', followOldLink);
 
 const help = $<HTMLDialogElement>('#help');
 $('#help-open').addEventListener('click', () => help.showModal());
