@@ -167,14 +167,16 @@ export class DeckScene {
   }
 
   async load(base: string) {
+    // The version changes with the files, so nobody gets a new page with an old deck from their browser's cache.
+    const from = (name: string) => `${base}${name}?v=${__FILES__}`;
     const textures = new TextureLoader();
     const [file, top, below] = await Promise.all([
-      fetch(`${base}deck.bin`).then((r) => {
+      fetch(from('deck.bin')).then((r) => {
         if (!r.ok) throw new Error('The deck could not be loaded');
         return r.arrayBuffer();
       }),
-      textures.loadAsync(`${base}top-shade.webp`),
-      textures.loadAsync(`${base}floor-shade.webp`),
+      textures.loadAsync(from('top-shade.webp')),
+      textures.loadAsync(from('floor-shade.webp')),
     ]);
     for (const t of [top, below]) t.colorSpace = NoColorSpace;
     top.anisotropy = 8;
