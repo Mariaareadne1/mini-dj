@@ -76,16 +76,22 @@ picker.addEventListener('change', () => {
 
 const canvas = $<HTMLCanvasElement>('#deck');
 
+function sync() {
+  const result = deck.sync();
+  if (result === 'no beat') say('Sync needs a steady beat in both songs');
+  if (result === 'too far') say('These two are too far apart in speed to sync');
+}
+
 async function begin() {
   const screen = new Screen(deck, engine);
   const scene = new DeckScene(canvas, deck, engine, screen);
-  const sync = addControls($('#controls'), deck, scene);
+  const refresh = addControls($('#controls'), deck, scene, sync);
   // The screen can draw in any font, so a missing one shouldn't stop the deck.
   const font = document.fonts.load('600 62px "Inter Tight Variable"', '0').catch(() => {});
   await Promise.all([scene.load(import.meta.env.BASE_URL), font]);
   const saved = (side: Side, i: number) => say(`Point ${i + 1} on ${'AB'[side]} saved here`, 2000);
-  new Hands(canvas, deck, scene, saved);
-  listenToKeys(deck, scene, saved);
+  new Hands(canvas, deck, scene, saved, sync);
+  listenToKeys(deck, scene, saved, sync);
 
   const fit = () => {
     const bottom = innerHeight - $('footer').getBoundingClientRect().top;
@@ -120,7 +126,7 @@ async function begin() {
   }
 
   deck.changed = () => {
-    sync();
+    refresh();
     scene.wake();
     deck.sides.forEach((d, i) => {
       const text = d.song?.name ?? 'Loading';

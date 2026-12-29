@@ -2,6 +2,8 @@
  * The sound of the deck, sample by sample. It has no browser APIs in it, so the
  * same code runs in the audio thread, in the fallback, and in the tests.
  */
+import { beatGap, type Beat } from './tempo.ts';
+
 export type Side = 0 | 1;
 
 export type Track = {
@@ -19,6 +21,8 @@ export type Command =
   | { type: 'cue'; side: Side; on: boolean }
   | { type: 'fade'; value: number }
   | { type: 'jump'; side: Side; to: number }
+  /** Lines one side's beats up with the other's. Done here, because the page only knows the time roughly. */
+  | { type: 'align'; side: Side; beats: [Beat, Beat] }
   | { type: 'hold'; side: Side }
   | { type: 'drag'; side: Side; by: number }
   | { type: 'release'; side: Side }
@@ -35,6 +39,8 @@ export type Report = {
 
 const MOTOR_START = 0.09;
 const MOTOR_STOP = 0.22;
+/** How much a song falls behind while it gets up to normal speed from still, in seconds. */
+const START_LAG = MOTOR_START * 0.4;
 const HAND = 0.014;
 const GLIDE = 0.012;
 
@@ -102,6 +108,15 @@ class Deck {
     this.tailR += this.outR;
     this.pos = this.wrap(seconds * this.track.rate);
     this.owed = 0;
+  }
+
+  get seconds() {
+    return this.track ? this.pos / this.track.rate : 0;
+  }
+
+  /** Where the song would be if it were already at full speed and kept its beat from here. */
+  get due() {
+    return this.seconds - (1 + this.pitch - this.speed) * START_LAG;
   }
 
   private wrap(p: number) {
@@ -206,6 +221,9 @@ export class Mixer {
       case 'jump':
         d.jump(c.to);
         break;
+      case 'align':
+        this.align(c.side, c.beats);
+        break;
       case 'hold':
         d.held = true;
         d.owed = 0;
@@ -221,6 +239,16 @@ export class Mixer {
         d.nudge = c.value;
         break;
     }
+  }
+
+  private align(side: Side, beats: [Beat, Beat]) {
+    const [a, b] = this.decks;
+    const gap = beatGap(a.due, beats[0], b.due, beats[1]);
+    const d = this.decks[side];
+    const beat = 60 / beats[side].bpm;
+    const by = (side === 0 ? gap : -gap) * beat;
+    // There is nothing before the start of a song, so go on to the next beat instead.
+    d.jump(d.seconds + by < 0 ? d.seconds + by + beat : d.seconds + by);
   }
 
   process(left: Float32Array, right: Float32Array) {
@@ -244,7 +272,7 @@ export class Mixer {
   report(): Report {
     const [a, b] = this.decks;
     return {
-      time: [a.track ? a.pos / a.track.rate : 0, b.track ? b.pos / b.track.rate : 0],
+      time: [a.seconds, b.seconds],
       speed: [a.speed, b.speed],
       playing: [a.playing, b.playing],
       level: [a.level, b.level],

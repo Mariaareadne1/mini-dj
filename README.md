@@ -4,7 +4,7 @@ A pocket DJ deck you can play in the browser. Mix the two loops that come with i
 
 ![The mini DJ deck in silver, playing two loops](docs/mini-dj.jpg)
 
-The deck is a product concept: 16 × 8 cm of satin metal with two platters, two speed faders, tone, cue, a crossfader and ten keys. This version runs on the same 3D model as the design, so everything on it works where it would on the real thing.
+The deck is a product concept: 16 × 8 cm of satin metal with two platters, two speed faders, tone, cue, sync, a crossfader and ten keys. This version runs on the same 3D model as the design, so everything on it works where it would on the real thing.
 
 ## How to play
 
@@ -12,6 +12,7 @@ The deck is a product concept: 16 × 8 cm of satin metal with two platters, two 
 | --- | --- | --- |
 | Play | `Q` | `P` |
 | Listen to one side only (cue) | `W` | `O` |
+| Match speed and beat (sync) | `G` | `G` |
 | Jump to a point (`Shift` saves one) | `1` `2` `3` `4` | `7` `8` `9` `0` |
 | Nudge back and forward | `A` `S` | `K` `L` |
 | Speed (`Shift` for fine steps) | `Z` `X` | `N` `M` |

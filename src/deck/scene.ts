@@ -103,6 +103,8 @@ if (length(vAround) > .01) { material.anisotropyT = normalize(vAround); material
   return material;
 }
 
+const LIT = /^(cue|sync)/;
+
 export class DeckScene {
   readonly renderer: WebGLRenderer;
   private scene = new Scene();
@@ -115,7 +117,8 @@ export class DeckScene {
   private shine = 1;
   private ground = new Color();
   private painted: { material: MeshStandardMaterial; role: Role }[] = [];
-  private cueMaterials: MeshStandardMaterial[] = [];
+  /** The round buttons that light up: both cues and sync. */
+  private lit = new Map<string, MeshStandardMaterial>();
   private goal: Metal = METALS[0];
   private light = new Vector2();
   private lightGoal = new Vector2();
@@ -164,14 +167,16 @@ export class DeckScene {
   }
 
   async load(base: string) {
+    // The version changes with the files, so nobody gets a new page with an old deck from their browser's cache.
+    const from = (name: string) => `${base}${name}?v=${__FILES__}`;
     const textures = new TextureLoader();
     const [file, top, below] = await Promise.all([
-      fetch(`${base}deck.bin`).then((r) => {
+      fetch(from('deck.bin')).then((r) => {
         if (!r.ok) throw new Error('The deck could not be loaded');
         return r.arrayBuffer();
       }),
-      textures.loadAsync(`${base}top-shade.webp`),
-      textures.loadAsync(`${base}floor-shade.webp`),
+      textures.loadAsync(from('top-shade.webp')),
+      textures.loadAsync(from('floor-shade.webp')),
     ]);
     for (const t of [top, below]) t.colorSpace = NoColorSpace;
     top.anisotropy = 8;
@@ -186,7 +191,7 @@ export class DeckScene {
         const m = name.startsWith('platter')
           ? satin(new MeshPhysicalMaterial({ metalness: 1, roughness: 0.34, anisotropy: 0.5 }), undefined, true)
           : satin(new MeshStandardMaterial({ metalness: 1, roughness: 0.38 }), name === 'body' ? top : undefined);
-        if (name.startsWith('cue')) this.cueMaterials.push(m);
+        if (LIT.test(name)) this.lit.set(name, m);
         else this.painted.push({ material: m, role: 'metal' });
         return m;
       }
@@ -216,7 +221,7 @@ export class DeckScene {
           }
           g.setAttribute('uv', new BufferAttribute(uv, 2));
         }
-        const own = part.name === 'body' || part.name.startsWith('platter') || part.name.startsWith('cue');
+        const own = part.name === 'body' || part.name.startsWith('platter') || LIT.test(part.name);
         const key = own ? `${role}-${part.name}` : `${role}-${/_b/.test(part.name) ? 'b' : 'a'}`;
         if (!shared.has(key)) shared.set(key, make(role, part.name));
         const mesh = new Mesh(g, shared.get(key));
@@ -276,7 +281,7 @@ void main() {
       p.material.color.copy(this.colors[p.role]);
       if (p.role === 'metal') p.material.metalness = this.shine;
     }
-    for (const m of this.cueMaterials) m.metalness = this.shine;
+    for (const m of this.lit.values()) m.metalness = this.shine;
   }
 
   /** The studio light leans a little as you move, which is what makes metal look like metal. */
@@ -365,6 +370,10 @@ void main() {
     this.light.lerp(this.lightGoal, 1 - Math.exp(-dt * 5));
     this.scene.environmentRotation.set(this.light.y * 0.16, this.light.x * 0.22, 0);
     const ease = 1 - Math.exp(-dt * 38);
+    const light = (name: string, on: boolean) => {
+      this.pressed.set(name, on ? 0.7 : 0);
+      this.lit.get(name)?.color.lerp(on ? this.colors.a : this.colors.metal, ease);
+    };
     (['a', 'b'] as const).forEach((n, i) => {
       const s = i as 0 | 1;
       const d = this.deck.sides[s];
@@ -372,9 +381,9 @@ void main() {
       this.parts.get(`platter_${n}`)!.rotation.z = turn;
       this.parts.get(`knob_${n}`)!.rotation.z = -d.tone * KNOB.turn;
       this.parts.get(`pitch_${n}`)!.position.y = PITCH.y + d.pitch * PITCH.travel;
-      this.pressed.set(`cue_${n}`, d.cue ? 0.7 : 0);
-      this.cueMaterials[i]?.color.lerp(d.cue ? this.colors.a : this.colors.metal, ease);
+      light(`cue_${n}`, d.cue);
     });
+    light('sync', this.deck.synced);
     this.parts.get('blend')!.position.x = this.deck.fade * BLEND.travel;
     for (const [name, amount] of this.pressed) {
       const part = this.parts.get(name);

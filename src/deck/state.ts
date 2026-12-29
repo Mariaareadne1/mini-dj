@@ -1,6 +1,6 @@
 import type { Engine } from '../audio/engine.ts';
 import type { Side } from '../audio/mixer.ts';
-import type { Beat } from '../audio/tempo.ts';
+import { beatGap, type Beat } from '../audio/tempo.ts';
 
 /** How far the pitch faders reach, as a share of normal speed. */
 export const PITCH_RANGE = 0.08;
@@ -31,12 +31,6 @@ const side = (): SideState => ({ song: null, playing: false, held: false, pitch:
 const clamp = (v: number) => Math.max(-1, Math.min(1, v));
 const wrap = (v: number, n: number) => ((v % n) + n) % n;
 
-/** How far deck B is from deck A, in beats from -0.5 to 0.5. Positive means B is ahead. */
-export function beatGap(timeA: number, a: Beat, timeB: number, b: Beat) {
-  const phase = (t: number, k: Beat) => ((t - k.offset) * k.bpm) / 60;
-  return wrap(phase(timeB, b) - phase(timeA, a) + 0.5, 1) - 0.5;
-}
-
 /** Four points spread over a song, each moved to the start of a bar. */
 export function spreadPoints(seconds: number, beat: Beat | null) {
   return [0, 1, 2, 3].map((i) => {
@@ -59,12 +53,22 @@ export function landing(now: number, point: number, beat: Beat | null) {
   return Math.max(0, point + shift);
 }
 
+/** The speed fader setting that brings one tempo to another, or null when it is out of reach. */
+export function pitchFor(bpm: number, target: number) {
+  const pitch = (target / bpm - 1) / PITCH_RANGE;
+  // The hair over 1 is for rounding, so the very end of the fader still counts.
+  return Math.abs(pitch) <= 1 + 1e-9 ? clamp(pitch) : null;
+}
+
+export type Synced = 'synced' | 'no beat' | 'too far' | 'off';
 export type Match = 'no beat' | 'stopped' | 'tempo' | 'gap' | 'in time';
 
 export class DeckState {
   sides: [SideState, SideState] = [side(), side()];
   /** -1 is all A, 1 is all B. */
   fade = 0;
+  /** Lit after sync, until either side's speed or place is changed by hand. */
+  synced = false;
   changed: () => void = () => {};
 
   constructor(private engine: Engine) {
@@ -76,6 +80,7 @@ export class DeckState {
     d.song = song;
     d.playing = false;
     d.points = spreadPoints(song.seconds, song.beat);
+    this.synced = false;
     this.changed();
   }
 
@@ -85,6 +90,7 @@ export class DeckState {
     void this.engine.start();
     d.playing = on;
     this.engine.send({ type: 'play', side: s, on });
+    if (on && this.synced) this.lineUp(s);
     this.changed();
   }
 
@@ -99,6 +105,7 @@ export class DeckState {
     // A tiny notch at zero, so normal speed is easy to find again.
     const x = clamp(v);
     this.sides[s].pitch = Math.abs(x) < 0.012 ? 0 : x;
+    this.synced = false;
     this.engine.send({ type: 'pitch', side: s, value: this.sides[s].pitch * PITCH_RANGE });
     this.changed();
   }
@@ -140,6 +147,8 @@ export class DeckState {
   hold(s: Side) {
     void this.engine.start();
     this.sides[s].held = true;
+    // A stopped side can be moved freely, because it lines up again when it starts.
+    if (this.sides[s].playing) this.synced = false;
     this.engine.send({ type: 'hold', side: s });
     this.changed();
   }
@@ -154,7 +163,46 @@ export class DeckState {
     this.changed();
   }
 
+  /**
+   * Matches one side's speed to the other, and lines up their beats. The side people
+   * hear less of is the one that moves, so the music never lurches. Pressing again turns it off.
+   */
+  sync(): Synced {
+    void this.engine.start();
+    if (this.synced) {
+      this.synced = false;
+      this.changed();
+      return 'off';
+    }
+    const s = this.follower();
+    const own = this.sides[s].song?.beat;
+    const target = this.bpm(s === 0 ? 1 : 0);
+    if (!own || !target) return 'no beat';
+    const pitch = pitchFor(own.bpm, target);
+    if (pitch === null) return 'too far';
+    this.sides[s].pitch = pitch;
+    this.engine.send({ type: 'pitch', side: s, value: pitch * PITCH_RANGE });
+    this.lineUp(s);
+    this.synced = true;
+    this.changed();
+    return 'synced';
+  }
+
+  private follower(): Side {
+    const [a, b] = this.sides;
+    if (a.playing !== b.playing) return a.playing ? 1 : 0;
+    return this.fade > 0 ? 0 : 1;
+  }
+
+  /** Moves one side by less than a beat, so its beats land with the other side's. */
+  private lineUp(s: Side) {
+    const [a, b] = this.sides;
+    if (!a.song?.beat || !b.song?.beat || !a.playing || !b.playing) return;
+    this.engine.send({ type: 'align', side: s, beats: [a.song.beat, b.song.beat] });
+  }
+
   nudge(s: Side, value: number) {
+    if (value) this.synced = false;
     this.engine.send({ type: 'nudge', side: s, value });
   }
 

@@ -16,7 +16,7 @@ type Grip = {
 };
 
 export const partName = (c: Control) =>
-  c.kind === 'blend' ? 'blend' : c.kind === 'point' ? `pad_${'ab'[c.side]}${c.index + 1}` : `${c.kind}_${'ab'[c.side]}`;
+  !('side' in c) ? c.kind : c.kind === 'point' ? `pad_${'ab'[c.side]}${c.index + 1}` : `${c.kind}_${'ab'[c.side]}`;
 
 /** Mouse, pen and any number of fingers on the deck. */
 export class Hands {
@@ -28,6 +28,7 @@ export class Hands {
     private deck: DeckState,
     private scene: DeckScene,
     private onSave: (side: Side, index: number) => void,
+    private onSync: () => void,
   ) {
     canvas.addEventListener('pointerdown', (e) => this.down(e));
     canvas.addEventListener('pointermove', (e) => this.move(e));
@@ -77,6 +78,9 @@ export class Hands {
         break;
       case 'cue':
         this.deck.toggleCue(control.side);
+        break;
+      case 'sync':
+        this.onSync();
         break;
       case 'play':
         this.scene.press(name, true);

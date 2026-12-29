@@ -18,7 +18,7 @@ const NUDGE: Record<string, [0 | 1, number]> = { KeyA: [0, -0.04], KeyS: [0, 0.0
 const PITCH: Record<string, [0 | 1, number]> = { KeyZ: [0, -1], KeyX: [0, 1], KeyN: [1, -1], KeyM: [1, 1] };
 const TONE: Record<string, [0 | 1, number]> = { KeyE: [0, -1], KeyR: [0, 1], KeyU: [1, -1], KeyI: [1, 1] };
 
-export function listenToKeys(deck: DeckState, scene: DeckScene, onSave: (side: 0 | 1, index: number) => void) {
+export function listenToKeys(deck: DeckState, scene: DeckScene, onSave: (side: 0 | 1, index: number) => void, onSync: () => void) {
   const pad = (s: number, i: number) => `pad_${'ab'[s]}${i + 1}`;
 
   addEventListener('keydown', (e) => {
@@ -47,7 +47,8 @@ export function listenToKeys(deck: DeckState, scene: DeckScene, onSave: (side: 0
     } else if (k in PLAY) {
       scene.press(`play_${'ab'[PLAY[k]]}`, true);
       deck.play(PLAY[k]);
-    } else if (k in CUE) deck.toggleCue(CUE[k]);
+    } else if (k === 'KeyG') onSync();
+    else if (k in CUE) deck.toggleCue(CUE[k]);
     else if (k in NUDGE) deck.nudge(...NUDGE[k]);
     else return;
     scene.wake();

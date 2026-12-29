@@ -7,7 +7,7 @@ import { PITCH_RANGE, type DeckState } from '../deck/state.ts';
  * Real buttons and sliders behind the picture, for screen readers and the Tab key.
  * They stay invisible, and the one in focus gets a ring around it on the deck.
  */
-export function addControls(root: HTMLElement, deck: DeckState, scene: DeckScene) {
+export function addControls(root: HTMLElement, deck: DeckState, scene: DeckScene, onSync: () => void) {
   const ring = document.createElement('div');
   ring.className = 'ring';
   ring.hidden = true;
@@ -62,6 +62,7 @@ export function addControls(root: HTMLElement, deck: DeckState, scene: DeckScene
     range(`Speed of ${n}`, { kind: 'pitch', side }, () => d().pitch, (v) => deck.setPitch(side, v), (v) => `${(v * PITCH_RANGE * 100).toFixed(1)} percent, ${deck.bpm(side)?.toFixed(1) ?? 'unknown'} BPM`);
     range(`Tone of ${n}`, { kind: 'knob', side }, () => d().tone, (v) => deck.setTone(side, v), (v) => (v === 0 ? 'open' : v < 0 ? `${Math.round(-v * 100)} percent darker` : `${Math.round(v * 100)} percent thinner`));
   }
+  button('Sync the two songs', { kind: 'sync' }, onSync, () => deck.synced);
   range('Crossfader', { kind: 'blend' }, () => deck.fade, (v) => deck.setFade(v), (v) => (v === 0 ? 'middle' : `${Math.round(Math.abs(v) * 100)} percent toward ${v < 0 ? 'A' : 'B'}`));
 
   return () => updates.forEach((u) => u());
