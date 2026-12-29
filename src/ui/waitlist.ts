@@ -1,5 +1,5 @@
 /** The part after tally.so/r/ in the form's link. Signups go to Maria's own Tally account. */
-const FORM = import.meta.env.VITE_WAITLIST_FORM ?? '';
+const FORM: string = '7XoopP';
 
 /** The form comes from another site, so nothing is asked of it until someone opens the waitlist. */
 export function addWaitlist(opener: HTMLButtonElement, dialog: HTMLDialogElement, place: HTMLElement) {
