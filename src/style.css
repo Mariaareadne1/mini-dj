@@ -155,6 +155,41 @@ button:focus-visible {
   border-radius: 6px;
 }
 
+#wait-open {
+  position: fixed;
+  z-index: 1;
+  top: max(16px, env(safe-area-inset-top));
+  right: max(20px, env(safe-area-inset-right));
+  padding: 0 18px;
+  color: #fff;
+  background: var(--ink);
+  border-radius: 22px;
+}
+
+#wait-open[hidden] {
+  display: none;
+}
+
+#wait-title:focus {
+  outline: none;
+}
+
+#wait p {
+  margin: 0 0 16px;
+}
+
+#wait iframe {
+  display: block;
+  width: 100%;
+  height: 230px;
+  border: 0;
+}
+
+#wait a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
 .ring {
   position: fixed;
   translate: -50% -50%;
@@ -239,6 +274,12 @@ dialog form button {
 }
 
 @media (max-width: 620px) {
+  #wait-open {
+    right: 50%;
+    translate: 50%;
+    top: max(10px, env(safe-area-inset-top));
+  }
+
   .row {
     grid-template-columns: 1fr 1fr;
     row-gap: 0;
@@ -261,6 +302,13 @@ dialog form button {
 
 /* A phone on its side has no height to spare. */
 @media (max-height: 460px) {
+  #wait-open {
+    top: 8px;
+    right: max(8px, env(safe-area-inset-right));
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
   #guide {
     margin-bottom: 0;
   }
