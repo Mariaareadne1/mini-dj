@@ -21,6 +21,10 @@ The deck is a product concept: 16 × 8 cm of satin metal with two platters, two 
 
 With a mouse or fingers, drag the top of a platter to scratch and push its edge to nudge. Double-click a fader or knob to put it back in the middle. Drop a song on either half to load it. Songs are read in the browser and never uploaded.
 
+## Design your own
+
+`design/` is a second page where you pick one of seven shapes and a look, change single parts, play the result and share it. A design lives in the link, so there is nothing to save. The shapes are in `src/design-page/catalog.ts`, the looks in `src/design-page/looks.ts`.
+
 ## Run it
 
 ```sh

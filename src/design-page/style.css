@@ -1,0 +1,501 @@
+:root {
+  --ground: #3b1626;
+  --ink: #1d1f21;
+  --paper: #f4f4f3;
+  --soft: rgb(29 31 33 / 0.07);
+  color-scheme: light;
+  font-family: 'Inter Tight Variable', system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--ink);
+  background: var(--ground);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body,
+p,
+h1,
+h2,
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+body {
+  display: grid;
+  grid-template-columns: 1fr minmax(360px, 420px);
+  height: 100dvh;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  min-height: 44px;
+  padding: 0 18px;
+  background: var(--soft);
+  border: 0;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+button.main {
+  color: #fff;
+  background: var(--ink);
+}
+
+button.plain {
+  padding: 0;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+:is(a, button, summary, input):focus-visible,
+label:has(input[type='radio']:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  border-radius: 9px;
+}
+
+/* The deck */
+
+.stage {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+  background: var(--ground);
+}
+
+.dark .stage {
+  --ink: #eef1f5;
+  --soft: rgb(255 255 255 / 0.13);
+}
+
+#deck {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+
+#deck.playable {
+  cursor: pointer;
+}
+
+#deck.held {
+  cursor: grabbing;
+}
+
+.stage header,
+#caption {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: max(20px, env(safe-area-inset-top)) 24px 0 max(24px, env(safe-area-inset-left));
+  pointer-events: none;
+}
+
+.stage header button {
+  pointer-events: auto;
+}
+
+#caption {
+  inset: auto 0 0;
+  display: block;
+  padding: 0 24px 24px;
+}
+
+.stage .buttons {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+h1 {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.buttons,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#name {
+  font-size: clamp(26px, 3.2vw, 46px);
+  font-weight: 550;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+#note {
+  margin-top: 6px;
+}
+
+#wait {
+  position: absolute;
+  inset: 45% 0 auto;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* The choices */
+
+main {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 24px 24px max(24px, env(safe-area-inset-bottom));
+  background: var(--paper);
+  overflow-y: auto;
+  /* Keeps whatever has focus clear of the buttons stuck to the bottom. */
+  scroll-padding-bottom: 90px;
+}
+
+legend,
+summary {
+  padding: 0;
+  font-weight: 600;
+}
+
+legend {
+  margin-bottom: 8px;
+}
+
+label {
+  position: relative;
+  cursor: pointer;
+}
+
+label input[type='radio'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.tiles,
+.dots {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  font-size: 14px;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.tiles label,
+.dots label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 2px;
+  border-radius: 12px;
+}
+
+.dots label {
+  padding: 8px 2px;
+}
+
+.tiles label:hover,
+.dots label:hover {
+  background: var(--soft);
+}
+
+.tiles label:has(:checked) {
+  background: var(--soft);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+
+.tiles svg {
+  display: block;
+  width: 62px;
+  height: 34px;
+}
+
+.dots {
+  grid-template-columns: repeat(5, 1fr);
+}
+
+/* Each look is a wheel in its own colors, with the dot in the middle. */
+.dots i {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #5fd0ca 0 5px, var(--wheel) 5.6px 13px, color-mix(in srgb, var(--case), #000 14%) 13.6px 14.2px, var(--case) 14.8px);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
+  outline: 1.5px solid transparent;
+  outline-offset: 3px;
+}
+
+.dots :checked ~ i {
+  outline-color: var(--ink);
+}
+
+summary {
+  width: max-content;
+  min-height: 44px;
+  line-height: 44px;
+  cursor: pointer;
+}
+
+details {
+  margin: -10px 0;
+}
+
+details > div {
+  margin-top: 10px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chips label {
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+  padding: 0 14px;
+  background: var(--soft);
+  border-radius: 9px;
+}
+
+.chips label:has(:checked) {
+  color: #fff;
+  background: var(--ink);
+}
+
+#paints {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+
+#paints label {
+  display: grid;
+  place-items: center;
+  height: 44px;
+}
+
+#paints span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+#paints i,
+.custom input {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--paint);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.14);
+  outline: 1.5px solid transparent;
+  outline-offset: 3px;
+}
+
+#paints :checked ~ i {
+  outline-color: var(--ink);
+}
+
+.custom {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding-left: 7px;
+}
+
+.custom input {
+  padding: 0;
+  background: none;
+  border: 0;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.custom input::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.custom input::-webkit-color-swatch {
+  border: 0;
+}
+
+main > .actions {
+  position: sticky;
+  bottom: calc(-1 * max(24px, env(safe-area-inset-bottom)));
+  z-index: 1;
+  margin: 0 -24px;
+  padding: 14px 24px;
+  background: var(--paper);
+}
+
+main > .actions .main {
+  flex: 1 0 auto;
+}
+
+footer {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+}
+
+/* Sharing */
+
+dialog {
+  width: min(480px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 0 24px 16px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 0;
+  border-radius: 16px;
+  overflow: auto;
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+
+dialog img {
+  display: block;
+  width: calc(100% + 48px);
+  height: auto;
+  margin: 0 -24px 18px;
+}
+
+dialog h2 {
+  margin-bottom: 8px;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+#link {
+  width: 100%;
+  height: 44px;
+  margin-bottom: 10px;
+  padding: 0 12px;
+  background: var(--soft);
+  border: 0;
+  border-radius: 9px;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 860px) {
+  html {
+    scroll-padding: 47svh 0 90px;
+  }
+
+  body {
+    display: block;
+    height: auto;
+  }
+
+  .stage {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    height: 46svh;
+    min-height: 300px;
+  }
+
+  .stage header,
+  #caption {
+    padding-inline: 16px;
+  }
+
+  #caption {
+    padding-bottom: 14px;
+  }
+
+  h1 {
+    font-size: 17px;
+  }
+
+  #name {
+    font-size: 24px;
+  }
+
+  #note {
+    display: none;
+  }
+
+  main {
+    padding-inline: 16px;
+    overflow: visible;
+  }
+
+  main > .actions {
+    bottom: 0;
+    margin: 0 -16px;
+    padding: 12px 16px;
+  }
+
+  main > .actions button {
+    padding: 0 14px;
+  }
+}
+
+/* A phone on its side has no height to spare. */
+@media (max-height: 460px) and (min-width: 600px) {
+  body {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    height: 100dvh;
+  }
+
+  .stage {
+    position: relative;
+    height: auto;
+    min-height: 0;
+  }
+
+  #surprise {
+    display: none;
+  }
+
+  main {
+    overflow-y: auto;
+  }
+
+  main > .actions {
+    bottom: calc(-1 * max(24px, env(safe-area-inset-bottom)));
+  }
+}
